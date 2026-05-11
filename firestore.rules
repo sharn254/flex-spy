@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function userExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        (userExists() && getUserData().role == 'admin') || 
+        request.auth.token.email == "stevohshark1@gmail.com"
+      );
+    }
+
+    function isSubAdmin() {
+      return isAuthenticated() && (
+        (userExists() && (getUserData().role == 'sub-admin' || getUserData().role == 'admin')) || 
+        isAdmin()
+      );
+    }
+
+    function isPaid() {
+      return isAuthenticated() && (
+        (userExists() && (getUserData().isPaid == true || getUserData().role == 'admin' || getUserData().role == 'sub-admin')) || 
+        isAdmin()
+      );
+    }
+
+    function isOwner(ownerId) {
+      return isAuthenticated() && request.auth.uid == ownerId;
+    }
+
+    function isValidDevice(data) {
+      return data.keys().hasAll(['id', 'ownerId']) &&
+             data.id is string &&
+             data.ownerId is string;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      // Allow role updates for owners to support the "password" upgrade logic requested by user
+      allow update: if isOwner(userId) || isAdmin();
+    }
+
+    match /devices/{deviceId} {
+      allow read: if (isAuthenticated() && isPaid() && (resource == null || resource.data.ownerId == request.auth.uid)) || isAdmin();
+      allow create: if isValidDevice(request.resource.data);
+      allow update: if isValidDevice(request.resource.data) && 
+                    (isAdmin() || resource.data.ownerId == request.auth.uid || request.resource.data.ownerId == resource.data.ownerId);
+      allow delete: if (isAuthenticated() && resource.data.ownerId == request.auth.uid) || isAdmin();
+    }
+
+    match /activity/{activityId} {
+      allow read: if isPaid() && (
+        isAdmin() || 
+        (exists(/databases/$(database)/documents/devices/$(resource.data.deviceId)) && 
+         get(/databases/$(database)/documents/devices/$(resource.data.deviceId)).data.ownerId == request.auth.uid)
+      );
+      allow create: if true; 
+    }
+  }
+}

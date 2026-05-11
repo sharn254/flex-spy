@@ -1,0 +1,63 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "App user with role and payment status",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "sub-admin", "user"] },
+        "isPaid": { "type": "boolean" },
+        "lastPaymentCode": { "type": "string" },
+        "displayName": { "type": "string" }
+      },
+      "required": ["uid", "role"]
+    },
+    "Device": {
+      "title": "Device",
+      "description": "A tracked mobile device",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "batteryLevel": { "type": "number" },
+        "isCharging": { "type": "boolean" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "lastActive": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["online", "offline"] },
+        "userAgent": { "type": "string" },
+        "ownerId": { "type": "string" }
+      },
+      "required": ["id", "ownerId"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "A recorded event from a device",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string" },
+        "type": { "type": "string" },
+        "description": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "metadata": { "type": "object" }
+      },
+      "required": ["deviceId", "type", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/devices/{deviceId}": {
+      "schema": "Device",
+      "description": "Individual device tracking data"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile and access level"
+    },
+    "/activity/{activityId}": {
+      "schema": "Activity",
+      "description": "Global activity logs"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "FlexTracker",
+  "description": "Advanced real-time device surveillance and tracking system with AI-powered call analysis and dark web aesthetic.",
+  "requestFramePermissions": ["geolocation", "microphone"]
+}
